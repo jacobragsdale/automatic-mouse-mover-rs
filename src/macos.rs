@@ -5,8 +5,11 @@ use std::ffi::c_void;
 use std::ptr::{self, NonNull};
 
 use objc2_app_kit::NSWorkspace;
-use objc2_application_services::{AXError, AXUIElement};
-use objc2_core_foundation::{CFRetained, CFString, CFType, CGPoint};
+use objc2_application_services::{
+    AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions, AXUIElement,
+    kAXTrustedCheckOptionPrompt,
+};
+use objc2_core_foundation::{CFBoolean, CFDictionary, CFRetained, CFString, CFType, CGPoint};
 use objc2_core_graphics::{
     CGEvent, CGEventSource, CGEventSourceStateID, CGEventTapLocation, CGEventType, CGMouseButton,
 };
@@ -55,6 +58,25 @@ pub fn seconds_since_last_left_click() -> f64 {
         CGEventSourceStateID::CombinedSessionState,
         CGEventType::LeftMouseDown,
     )
+}
+
+/// Whether macOS currently allows us to control the machine.
+pub fn is_process_trusted() -> bool {
+    unsafe { AXIsProcessTrusted() }
+}
+
+/// Ask for Accessibility access, showing the system's "would like to control
+/// this computer" prompt if we do not already have it.
+///
+/// This is not merely a courtesy: an app that has never asked does not appear
+/// under Privacy & Security > Accessibility at all, so there is nothing for the
+/// user to switch on. Without it every posted mouse event is silently dropped.
+pub fn request_accessibility_access() -> bool {
+    let options = CFDictionary::<CFType, CFType>::from_slices(
+        &[unsafe { kAXTrustedCheckOptionPrompt }.as_ref()],
+        &[CFBoolean::new(true).as_ref()],
+    );
+    unsafe { AXIsProcessTrustedWithOptions(Some(options.as_ref())) }
 }
 
 /// AX messages should not stall the handler thread; the Go version wrapped every

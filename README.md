@@ -27,16 +27,26 @@ default; run it with `cargo test -- --ignored`.
 
 ## Granting access for moving the mouse cursor
 
-macOS will not let an app move the pointer until you allow it:
+macOS will not let an app move the pointer until you allow it. On launch, amm
+asks, and macOS shows its standard *"amm would like to control this computer"*
+prompt with a button through to:
 
-> System Settings → Privacy & Security → Accessibility → allow `amm`
+> System Settings → Privacy & Security → Accessibility
 
-Without it the app logs `Mouse pointer cannot be moved`, and after ten
-consecutive failures it says so in an alert (at most once a day).
+Switch `amm` on there. Until you do, every mouse event amm posts is silently
+dropped: it logs `Mouse pointer cannot be moved`, and after ten consecutive
+failures it says so in an alert (at most once a day).
 
 The bundle is signed ad-hoc, so **its signature changes every time you rebuild
-it**, and macOS treats a rebuilt app as a new one. If you rebuild, remove the
-old `amm` entry from the Accessibility list and add the new bundle again.
+it**, and macOS treats a rebuilt app as a new one. If an old entry is left in the
+Accessibility list, the new build can end up looking allowed while actually being
+denied. Clear it and start fresh:
+
+```sh
+tccutil reset Accessibility com.pg.amm
+```
+
+then relaunch and answer the prompt again.
 
 ## How it works
 

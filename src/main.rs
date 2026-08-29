@@ -159,6 +159,19 @@ fn main() {
     }
 
     log_info!("automatic-mouse-mover v{VERSION} starting");
+
+    // Ask on every launch until it is granted: an app that has never asked is
+    // not listed under Privacy & Security at all, so there would be nothing for
+    // the user to switch on, and every mouse event we post would be dropped.
+    if macos::request_accessibility_access() {
+        log_info!("accessibility access granted");
+    } else {
+        log_error!(
+            "no accessibility access: amm cannot move the mouse until it is allowed under \
+             System Settings > Privacy & Security > Accessibility"
+        );
+    }
+
     delegate.ivars().mover.borrow_mut().start();
     start.setEnabled(false);
     stop.setEnabled(true);

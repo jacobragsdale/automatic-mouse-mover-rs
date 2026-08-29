@@ -170,6 +170,11 @@ fn run(
                     state.did_not_move_count
                 );
                 log_error!("{message}");
+                if !macos::is_process_trusted() {
+                    log_error!(
+                        "amm is not trusted for accessibility, which is why the pointer will not move"
+                    );
+                }
 
                 let due = state
                     .last_alert
